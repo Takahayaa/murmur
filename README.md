@@ -2,6 +2,8 @@
 
 Hold a key, speak, let go. Clean, punctuated text appears wherever your cursor is (any app). Everything runs offline on CPU, and it's light enough for old laptops.
 
+**[Project page](https://murmur-ten-sigma.vercel.app)** · **[Download for Windows](https://github.com/Takahayaa/murmur/releases/latest)** · MIT licence
+
 ```
 mic (always-on 0.4 s ring buffer) -> key held: record (+0.25 s tail)
   -> speech check (Silero VAD) -> gain normalise + silence pad
