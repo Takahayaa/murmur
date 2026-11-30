@@ -140,10 +140,6 @@ In the installed app, open it from the tray menu (**Settings**). When running fr
 ollama pull hf.co/LiquidAI/LFM2.5-350M-GGUF:Q8_0
 ```
 
-## Credits
-
-The app lists, tone rules, no-speech thresholds, trailing-space rule and the choice of cleanup model are adapted from [OpenWhispr](https://github.com/OpenWhispr/openwhispr) (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
 ## Tips for accuracy
 
 - Start speaking right after you press the key, and keep the mic close.
