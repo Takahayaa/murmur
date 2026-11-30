@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Build output (installer goes to GitHub Releases, not the repo)
+build/
+dist/
+packaging/assets/models/
+
+# Personal settings and logs (defaults live in packaging/default_config.json)
+/config.json
+*.log

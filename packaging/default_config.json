@@ -1,0 +1,39 @@
+{
+  "hotkey_mode": "hold",
+  "hold_key": "right ctrl",
+  "toggle_hotkey": "ctrl+alt+space",
+  "model": "base.en",
+  "cpu_threads": 4,
+  "beam_size": 5,
+  "keep_mic_open": true,
+  "use_context": true,
+  "vocabulary": [],
+  "replacements": {},
+  "snippets": {},
+  "app_aware": true,
+  "tones": {
+    "personal": "casual",
+    "work": "casual",
+    "email": "normal",
+    "code": "casual",
+    "other": "normal"
+  },
+  "smart_spacing": true,
+  "sounds": true,
+  "format": {
+    "remove_fillers": true,
+    "scratch_that": true,
+    "voice_commands": true,
+    "spoken_punctuation": true,
+    "auto_lists": true,
+    "code_casing": true,
+    "email_layout": true,
+    "bullet": "•"
+  },
+  "llm_polish": {
+    "enabled": false,
+    "model": "hf.co/LiquidAI/LFM2.5-350M-GGUF:Q8_0",
+    "url": "http://127.0.0.1:11434",
+    "timeout": 4.0
+  }
+}

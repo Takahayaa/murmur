@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murmur: offline voice dictation for Windows</title>
+<meta name="description" content="Hold a key, speak, and clean punctuated text appears in any app. Runs offline on low-end PCs in about 180 MB of RAM.">
+<meta property="og:title" content="Murmur: offline voice dictation for Windows">
+<meta property="og:description" content="Hold a key, speak, and clean punctuated text appears in any app. Fully offline.">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fog: #e9edf0;
+    --paper: #f6f8f9;
+    --graphite: #1c2126;
+    --slate: #5b6670;
+    --line: #cfd6dc;
+    --signal: #e5484d;
+    --amber: #d99a0b;
+    --measure: 40rem;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fog);
+    color: var(--graphite);
+    font: 1.0625rem/1.6 var(--body);
+  }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 4px; }
+
+  .wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+  .prose { max-width: var(--measure); }
+
+  /* ---------- header ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 1.5rem 0; }
+  .brand { display: flex; align-items: center; gap: 0.6rem; font: 700 1.25rem var(--display); text-decoration: none; }
+  .brand img { width: 2rem; height: 2rem; }
+  .top nav { display: flex; gap: 1.5rem; font-size: 0.95rem; }
+  .top nav a { text-decoration: none; color: var(--slate); }
+  .top nav a:hover { color: var(--graphite); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 3.5rem 0 2rem; }
+  h1 {
+    font: 800 clamp(2.6rem, 7vw, 5.4rem)/0.98 var(--display);
+    letter-spacing: -0.035em;
+    margin: 0 0 1.5rem;
+    max-width: 14ch;
+  }
+  .lede { font-size: clamp(1.1rem, 2vw, 1.3rem); color: var(--slate); max-width: 34rem; margin: 0 0 2rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.85rem 1.35rem; border-radius: 999px;
+    font: 700 1rem var(--body); text-decoration: none;
+    border: 2px solid var(--graphite);
+  }
+  .btn.primary { background: var(--graphite); color: var(--paper); }
+  .btn.primary:hover { background: #000; }
+  .btn.ghost:hover { background: var(--graphite); color: var(--paper); }
+  .fineprint { color: var(--slate); font-size: 0.9rem; margin-top: 0.9rem; }
+
+  /* ---------- the demo: the one loud thing on the page ---------- */
+  .demo {
+    margin: 3.5rem 0 0;
+    background: var(--graphite);
+    color: var(--paper);
+    border-radius: 28px;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.25rem 2rem;
+    align-items: start;
+  }
+  .key {
+    grid-row: span 2;
+    width: 7.5rem; padding: 1rem 0.5rem 1.4rem;
+    border-radius: 14px;
+    background: #2a3138;
+    box-shadow: 0 6px 0 #0e1114;
+    text-align: center;
+    font: 700 0.95rem var(--body);
+    color: #c9d1d8;
+    transition: transform 120ms, box-shadow 120ms, background 200ms;
+  }
+  .key .dot { display: block; width: 0.8rem; height: 0.8rem; margin: 0 auto 0.6rem; border-radius: 50%; background: #3d464f; transition: background 200ms; }
+  .demo[data-state="listening"] .key { transform: translateY(5px); box-shadow: 0 1px 0 #0e1114; }
+  .demo[data-state="listening"] .key .dot { background: var(--signal); box-shadow: 0 0 0 0.35rem rgba(229, 72, 77, 0.25); }
+  .demo[data-state="writing"] .key .dot { background: var(--amber); }
+  .lane { min-height: 4.2rem; }
+  .lane-label { font-size: 0.85rem; color: #8d98a2; margin: 0 0 0.35rem; }
+  .said { font: 400 clamp(1.05rem, 2.2vw, 1.35rem)/1.5 var(--body); color: #aeb8c1; margin: 0; min-height: 4.5em; }
+  .said .cut { text-decoration: line-through; text-decoration-color: var(--signal); text-decoration-thickness: 2px; color: #6f7a84; transition: color 300ms; }
+  .wrote {
+    font: 700 clamp(1.35rem, 3vw, 2rem)/1.3 var(--display);
+    letter-spacing: -0.01em;
+    margin: 0; min-height: 7.8em; white-space: pre-line;  /* room for the 6-line email, so the page never jumps */
+  }
+  .wrote .caret { display: inline-block; width: 0.08em; height: 1em; background: var(--amber); vertical-align: -0.12em; margin-left: 0.05em; }
+  .app-tag { font-size: 0.85rem; color: #8d98a2; grid-column: 2; margin: 0; }
+
+  /* ---------- sections ---------- */
+  section { padding: 5rem 0 0; }
+  h2 { font: 700 clamp(1.8rem, 3.6vw, 2.6rem)/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 1rem; }
+  h3 { font: 700 1.15rem/1.3 var(--display); margin: 0 0 0.35rem; }
+  section > .wrap > p { max-width: var(--measure); }
+
+  /* before/after rows: a list of transformations, not cards */
+  .fixes { list-style: none; padding: 0; margin: 2rem 0 0; border-top: 2px solid var(--graphite); }
+  .fixes li {
+    display: grid; grid-template-columns: 11rem 1fr 1fr; gap: 1.5rem;
+    padding: 1.1rem 0; border-bottom: 1px solid var(--line); align-items: baseline;
+  }
+  .fixes .name { font-weight: 700; }
+  .fixes .in { color: var(--slate); font-style: italic; }
+  .fixes .out { white-space: pre-line; }
+
+  /* the pipeline really is a sequence, so it is numbered */
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem 2.5rem; }
+  .steps li { counter-increment: step; position: relative; padding-top: 2.6rem; }
+  .steps li::before {
+    content: counter(step);
+    position: absolute; top: 0; left: 0;
+    font: 800 1.6rem/1 var(--display); color: var(--signal);
+  }
+  .steps p { margin: 0; color: var(--slate); }
+
+  /* results */
+  .numbers { display: flex; flex-wrap: wrap; gap: 1rem 3.5rem; margin: 2rem 0 2.5rem; }
+  .numbers div { min-width: 9rem; }
+  .numbers strong { display: block; font: 800 clamp(2.2rem, 5vw, 3.4rem)/1 var(--display); letter-spacing: -0.03em; }
+  .numbers span { color: var(--slate); font-size: 0.95rem; }
+  table { border-collapse: collapse; width: 100%; max-width: 44rem; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; color: var(--slate); font-size: 0.95rem; padding-bottom: 0.75rem; }
+  th, td { text-align: left; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--line); }
+  thead th { border-bottom: 2px solid var(--graphite); font-weight: 700; }
+  td.num, th.num { text-align: right; padding-right: 0; padding-left: 1rem; }
+  tr.better td { font-weight: 700; }
+  .note { color: var(--slate); font-size: 0.95rem; max-width: var(--measure); }
+
+  /* engineering notes */
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 2.25rem 3rem; margin-top: 2rem; }
+  .notes p { margin: 0; color: var(--slate); }
+
+  .stack { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 1.5rem 0 0; list-style: none; }
+  .stack li { padding: 0.35rem 0.85rem; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; font-size: 0.95rem; }
+
+  .closing { background: var(--graphite); color: var(--paper); margin-top: 6rem; padding: 4.5rem 0; }
+  .closing h2 { max-width: 18ch; }
+  .closing p { color: #b7c0c8; max-width: var(--measure); }
+  .closing .btn { border-color: var(--paper); }
+  .closing .btn.primary { background: var(--paper); color: var(--graphite); }
+  .closing .btn.primary:hover { background: #fff; }
+  .closing .btn.ghost { color: var(--paper); }
+  .closing .btn.ghost:hover { background: var(--paper); color: var(--graphite); }
+  footer { background: var(--graphite); color: #8d98a2; padding: 0 0 2.5rem; font-size: 0.9rem; }
+  footer p { margin: 0; max-width: var(--measure); }
+
+  @media (max-width: 46rem) {
+    .top nav { display: none; }
+    .demo { grid-template-columns: 1fr; }
+    .key { grid-row: auto; width: 6.5rem; }
+    .app-tag { grid-column: 1; }
+    .fixes li { grid-template-columns: 1fr; gap: 0.3rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .key, .key .dot, .said .cut { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="brand" href="#"><img src="icon.png" alt="">Murmur</a>
+  <nav aria-label="Page">
+    <a href="#what">What it does</a>
+    <a href="#how">How it works</a>
+    <a href="#results">Results</a>
+    <a href="https://github.com/Takahayaa/murmur">Source</a>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>Talk. It writes it properly.</h1>
+    <p class="lede">Murmur is voice dictation for Windows that runs entirely on your computer. Hold a key, speak, let go, and clean, punctuated text appears in whatever app you are using.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Takahayaa/murmur/releases/latest/download/Murmur-Setup-1.0.0.exe">Download for Windows</a>
+      <a class="btn ghost" href="https://github.com/Takahayaa/murmur">View source on GitHub</a>
+    </div>
+    <p class="fineprint">Windows 10 and 11, 64-bit. 258 MB installer, no account, no internet needed after install.</p>
+
+    <div class="demo" id="demo" data-state="ready" aria-label="Example of Murmur cleaning up dictation">
+      <div class="key" aria-hidden="true"><span class="dot"></span>Right Ctrl</div>
+      <div class="lane">
+        <p class="lane-label">You say</p>
+        <p class="said" id="said"></p>
+      </div>
+      <div class="lane">
+        <p class="lane-label">Murmur types</p>
+        <p class="wrote" id="wrote"></p>
+      </div>
+      <p class="app-tag" id="apptag"></p>
+    </div>
+  </div>
+
+  <section id="what">
+    <div class="wrap">
+      <h2>It writes what you meant</h2>
+      <p>Speech is messy. Murmur removes the ums, keeps your corrections, builds lists and adapts its style to the app you are typing into.</p>
+      <ul class="fixes">
+        <li><span class="name">Fillers and stutters</span><span class="in">"um so I I think we should go"</span><span class="out">So I think we should go.</span></li>
+        <li><span class="name">Changing your mind</span><span class="in">"send it by Thursday, no wait, Friday"</span><span class="out">Send it by Friday.</span></li>
+        <li><span class="name">Lists</span><span class="in">"First, buy milk. Second, call mom."</span><span class="out">1. Buy milk.
+2. Call mom.</span></li>
+        <li><span class="name">Bullet points</span><span class="in">"tasks bullet point book flights bullet point pack"</span><span class="out">Tasks:
+• Book flights
+• Pack</span></li>
+        <li><span class="name">Emails</span><span class="in">"Hi Sarah, thanks for the slides. Best regards, Sam."</span><span class="out">Hi Sarah,
+
+Thanks for the slides.
+
+Best regards,
+Sam</span></li>
+        <li><span class="name">Code</span><span class="in">"rename it to camel case user name"</span><span class="out">Rename it to userName.</span></li>
+        <li><span class="name">Snippets</span><span class="in">"my email"</span><span class="out">me@example.com</span></li>
+        <li><span class="name">Chat apps</span><span class="in">Anything said into Slack or WhatsApp</span><span class="out">Casual style, no stiff final period</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>Eight steps in under a second</h2>
+      <p>Everything happens locally on the CPU. Quality comes from careful handling around a small speech model rather than a big one.</p>
+      <ol class="steps">
+        <li><h3>Capture</h3><p>A 0.4 s rolling buffer keeps the word you started before pressing the key.</p></li>
+        <li><h3>Find the app</h3><p>Reads the focused window in under 1 ms: email, work chat, personal chat or code.</p></li>
+        <li><h3>Check for speech</h3><p>Silero VAD skips silence so nothing is invented from background noise.</p></li>
+        <li><h3>Clean the audio</h3><p>Gain normalisation makes quiet laptop mics read like headsets.</p></li>
+        <li><h3>Recognise</h3><p>Whisper base.en runs int8 on CPU, using your custom vocabulary and recent context.</p></li>
+        <li><h3>Filter</h3><p>Drops anything Whisper itself marks as non-speech.</p></li>
+        <li><h3>Format</h3><p>Fillers, corrections, lists, snippets, code names, email layout and tone.</p></li>
+        <li><h3>Type it</h3><p>Pastes into your app and puts your clipboard back the way it was.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="wrap">
+      <h2>Light enough for an old laptop</h2>
+      <div class="numbers">
+        <div><strong>180 MB</strong><span>RAM while running</span></div>
+        <div><strong>0%</strong><span>CPU while idle</span></div>
+        <div><strong>1.1 s</strong><span>to transcribe 16 s of speech</span></div>
+        <div><strong>0</strong><span>bytes sent online</span></div>
+      </div>
+      <table>
+        <caption>Word error rate on 72 test clips, lower is better</caption>
+        <thead><tr><th>Model</th><th>Audio pipeline</th><th class="num">Clean audio</th><th class="num">Noisy, quiet mic</th></tr></thead>
+        <tbody>
+          <tr><td>Whisper tiny.en</td><td>Basic</td><td class="num">8.8%</td><td class="num">18.1%</td></tr>
+          <tr class="better"><td>Whisper tiny.en</td><td>Murmur</td><td class="num">5.2%</td><td class="num">9.4%</td></tr>
+          <tr><td>Whisper base.en</td><td>Basic</td><td class="num">7.1%</td><td class="num">13.3%</td></tr>
+          <tr class="better"><td>Whisper base.en</td><td>Murmur</td><td class="num">5.2%</td><td class="num">8.0%</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Test clips were made with Windows text-to-speech in 3 voices at 2 speeds, scored clean and with added noise at low volume. Timings are from an 8-core desktop CPU. Validation with real voices is the next milestone.</p>
+    </div>
+  </section>
+
+  <section id="engineering">
+    <div class="wrap">
+      <h2>Engineering highlights</h2>
+      <div class="notes">
+        <div><h3>Zero-loss audio capture</h3><p>A rolling buffer keeps speech from just before the key press, plus 0.25 s after release, for under 1% CPU.</p></div>
+        <div><h3>Data-driven model choice</h3><p>Benchmarked Whisper against Moonshine on accuracy, memory and stability. Whisper tiny and base gave the best accuracy per megabyte.</p></div>
+        <div><h3>AI grammar pass, 60x faster</h3><p>Profiled a 24 s delay to an IPv6 localhost fallback, lazy loading and an oversized context. Now 0.07 to 0.36 s.</p></div>
+        <div><h3>Meaning-preserving AI edits</h3><p>A word-level diff check lets a 350M-parameter model fix grammar while never changing what you said.</p></div>
+        <div><h3>Style that follows the app</h3><p>Tells Gmail in Chrome from YouTube in Chrome using only window data, with no extra dependencies.</p></div>
+        <div><h3>A real Windows product</h3><p>Tray app, per-user installer with no admin prompt, start with Windows, settings that survive updates.</p></div>
+      </div>
+      <ul class="stack" aria-label="Built with">
+        <li>Python</li><li>faster-whisper</li><li>CTranslate2</li><li>Silero VAD</li><li>ONNX Runtime</li><li>NumPy</li><li>Win32 API</li><li>Ollama (optional)</li><li>PyInstaller</li><li>Inno Setup</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div class="closing">
+  <div class="wrap">
+    <h2>Try it on your own voice</h2>
+    <p>Install, hold Right Ctrl, and speak into any text box. Settings and your custom vocabulary live in the tray menu.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Takahayaa/murmur/releases/latest/download/Murmur-Setup-1.0.0.exe">Download for Windows</a>
+      <a class="btn ghost" href="https://github.com/Takahayaa/murmur">View source on GitHub</a>
+    </div>
+  </div>
+</div>
+<footer>
+  <div class="wrap">
+    <p>Murmur is open source. Some app-detection lists and design ideas are adapted from <a href="https://github.com/OpenWhispr/openwhispr">OpenWhispr</a> (MIT). Windows may warn about an unknown publisher because the installer is not code-signed: choose More info, then Run anyway.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // One looping moment: speech arrives, the cuts are marked, the clean text is typed.
+  const examples = [
+    { app: "Typing into Gmail",
+      said: [["Hi Sarah, "], ["um, ", 1], ["thanks for the slides. I'll review them by "], ["Thursday, no wait, ", 1], ["Friday. Best regards, Sam."]],
+      wrote: "Hi Sarah,\n\nThanks for the slides. I'll review them by Friday.\n\nBest regards,\nSam" },
+    { app: "Typing into Slack",
+      said: [["So "], ["uh ", 1], ["the build is green and "], ["and ", 1], ["I'll push the fix today."]],
+      wrote: "So the build is green and I'll push the fix today" },
+    { app: "Typing into Notes",
+      said: [["I need three things. First, book flights. Second, renew my passport. Finally, pack."]],
+      wrote: "I need three things:\n1. Book flights.\n2. Renew my passport.\n3. Pack." },
+  ];
+  const demo = document.getElementById("demo"), said = document.getElementById("said"),
+        wrote = document.getElementById("wrote"), tag = document.getElementById("apptag");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  function renderSaid(ex, upto, marked) {
+    said.textContent = "";
+    let left = upto;
+    for (const [text, cut] of ex.said) {
+      if (left <= 0) break;
+      const s = document.createElement("span");
+      s.textContent = text.slice(0, left);
+      if (cut && marked) s.className = "cut";
+      said.append(s);
+      left -= text.length;
+    }
+  }
+  function showStatic(ex) {
+    tag.textContent = ex.app;
+    renderSaid(ex, Infinity, true);
+    wrote.textContent = ex.wrote;
+  }
+  if (still) { showStatic(examples[0]); return; }
+
+  (async () => {
+    for (let i = 0; ; i = (i + 1) % examples.length) {
+      const ex = examples[i], total = ex.said.reduce((n, [t]) => n + t.length, 0);
+      tag.textContent = ex.app; wrote.textContent = ""; said.textContent = "";
+      await wait(600);
+      demo.dataset.state = "listening";
+      for (let c = 1; c <= total; c++) { renderSaid(ex, c, false); await wait(38); }
+      await wait(350);
+      demo.dataset.state = "writing";
+      renderSaid(ex, total, true);
+      await wait(700);
+      const caret = document.createElement("span"); caret.className = "caret";
+      for (let c = 1; c <= ex.wrote.length; c++) {
+        wrote.textContent = ex.wrote.slice(0, c); wrote.append(caret); await wait(22);
+      }
+      caret.remove();
+      demo.dataset.state = "ready";
+      await wait(3200);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
